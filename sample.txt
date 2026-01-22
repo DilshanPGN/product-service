@@ -1,0 +1,5 @@
+This is a sample text file for the initial commit.
+
+- Created on January 22, 2026
+- For testing and demonstration purposes only.
+
