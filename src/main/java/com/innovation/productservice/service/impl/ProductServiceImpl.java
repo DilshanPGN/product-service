@@ -7,6 +7,7 @@ import com.innovation.productservice.dto.ContentDto;
 import com.innovation.productservice.dto.ProductCreationRequest;
 import com.innovation.productservice.dto.ProductResponse;
 import com.innovation.productservice.entity.Product;
+import com.innovation.productservice.exception.DataProcessingException;
 import com.innovation.productservice.exception.ProductAlreadyExistsException;
 import com.innovation.productservice.exception.ProductNotFoundException;
 import com.innovation.productservice.repository.ProductRepository;
@@ -41,7 +42,8 @@ public class ProductServiceImpl implements ProductService {
         if (productRepository.existsByProductId(request.getProductId())) {
             log.error("Product with productId {} already exists", request.getProductId());
             throw new ProductAlreadyExistsException(
-                    "Product with productId " + request.getProductId() + " already exists"
+                    String.format("Product with ID '%s' already exists in the system. Please use a different product ID or update the existing product.",
+                            request.getProductId())
             );
         }
 
@@ -65,7 +67,8 @@ public class ProductServiceImpl implements ProductService {
                 .orElseThrow(() -> {
                     log.error("Product not found with productId: {}", productId);
                     return new ProductNotFoundException(
-                            "Product not found with productId: " + productId
+                            String.format("Product with ID '%s' not found. Please verify the product ID and try again.",
+                                    productId)
                     );
                 });
 
@@ -90,8 +93,9 @@ public class ProductServiceImpl implements ProductService {
             try {
                 product.setContents(objectMapper.writeValueAsString(request.getContents()));
             } catch (JsonProcessingException e) {
-                log.error("Error converting contents to JSON", e);
-                throw new RuntimeException("Error processing contents data", e);
+                log.error("Error converting contents to JSON for product {}: {}", request.getProductId(), e.getMessage());
+                throw new DataProcessingException(
+                        "Failed to process product contents data. Please ensure the contents are in valid format.", e);
             }
         }
 
@@ -100,8 +104,9 @@ public class ProductServiceImpl implements ProductService {
             try {
                 product.setMetadata(objectMapper.writeValueAsString(request.getMetadata()));
             } catch (JsonProcessingException e) {
-                log.error("Error converting metadata to JSON", e);
-                throw new RuntimeException("Error processing metadata", e);
+                log.error("Error converting metadata to JSON for product {}: {}", request.getProductId(), e.getMessage());
+                throw new DataProcessingException(
+                        "Failed to process product metadata. Please ensure the metadata is in valid format.", e);
             }
         }
 
@@ -127,11 +132,13 @@ public class ProductServiceImpl implements ProductService {
             try {
                 List<ContentDto> contents = objectMapper.readValue(
                         product.getContents(),
-                        new TypeReference<List<ContentDto>>() {}
+                        new TypeReference<>() {}
                 );
                 response.setContents(contents);
             } catch (JsonProcessingException e) {
-                log.error("Error parsing contents JSON", e);
+                log.error("Error parsing contents JSON for product {}: {}", product.getProductId(), e.getMessage());
+                // Set empty list instead of throwing exception for read operations
+                response.setContents(List.of());
             }
         }
 
@@ -140,11 +147,13 @@ public class ProductServiceImpl implements ProductService {
             try {
                 Map<String, Object> metadata = objectMapper.readValue(
                         product.getMetadata(),
-                        new TypeReference<Map<String, Object>>() {}
+                        new TypeReference<>() {}
                 );
                 response.setMetadata(metadata);
             } catch (JsonProcessingException e) {
-                log.error("Error parsing metadata JSON", e);
+                log.error("Error parsing metadata JSON for product {}: {}", product.getProductId(), e.getMessage());
+                // Set empty map instead of throwing exception for read operations
+                response.setMetadata(Map.of());
             }
         }
 

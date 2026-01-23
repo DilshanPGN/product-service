@@ -1,7 +1,13 @@
 package com.innovation.productservice.entity;
 
 import com.innovation.productservice.enums.ProductType;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Lob;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -21,7 +27,7 @@ import java.time.LocalDateTime;
 public class Product {
 
     @Id
-    @Column(name = "product_id", nullable = false, length = 255)
+    @Column(name = "product_id", length = 255)
     private String productId;
 
     @Column(name = "material_number")
