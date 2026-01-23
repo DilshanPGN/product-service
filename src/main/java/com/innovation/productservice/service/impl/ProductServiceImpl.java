@@ -1,0 +1,153 @@
+package com.innovation.productservice.service.impl;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.innovation.productservice.dto.ContentDto;
+import com.innovation.productservice.dto.ProductCreationRequest;
+import com.innovation.productservice.dto.ProductResponse;
+import com.innovation.productservice.entity.Product;
+import com.innovation.productservice.exception.ProductAlreadyExistsException;
+import com.innovation.productservice.exception.ProductNotFoundException;
+import com.innovation.productservice.repository.ProductRepository;
+import com.innovation.productservice.service.ProductService;
+import com.innovation.productservice.validation.ProductValidator;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class ProductServiceImpl implements ProductService {
+
+    private final ProductRepository productRepository;
+    private final ObjectMapper objectMapper;
+    private final ProductValidator productValidator;
+
+    @Override
+    @Transactional
+    public ProductResponse createProduct(ProductCreationRequest request) {
+        log.info("Creating product with productId: {}", request.getProductId());
+
+        // Validate product creation request
+        productValidator.validateProductCreationRequest(request);
+
+        // Check if product already exists
+        if (productRepository.existsByProductId(request.getProductId())) {
+            log.error("Product with productId {} already exists", request.getProductId());
+            throw new ProductAlreadyExistsException(
+                    "Product with productId " + request.getProductId() + " already exists"
+            );
+        }
+
+        // Convert DTO to Entity
+        Product product = mapToEntity(request);
+
+        // Save to database
+        Product savedProduct = productRepository.save(product);
+        log.info("Product created successfully with productId: {}", savedProduct.getProductId());
+
+        // Convert Entity to Response DTO
+        return mapToResponse(savedProduct);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProductResponse getProductByProductId(String productId) {
+        log.info("Fetching product with productId: {}", productId);
+
+        Product product = productRepository.findByProductId(productId)
+                .orElseThrow(() -> {
+                    log.error("Product not found with productId: {}", productId);
+                    return new ProductNotFoundException(
+                            "Product not found with productId: " + productId
+                    );
+                });
+
+        log.info("Product found with productId: {}", product.getProductId());
+        return mapToResponse(product);
+    }
+
+    private Product mapToEntity(ProductCreationRequest request) {
+        Product product = Product.builder()
+                .productId(request.getProductId())
+                .materialNumber(request.getMaterialNumber())
+                .description(request.getDescription())
+                .productType(request.getProductType())
+                .startDate(request.getStartDate())
+                .endDate(request.getEndDate())
+                .priority(request.getPriority())
+                .processed(request.isProcessed())
+                .build();
+
+        // Convert contents list to JSON string
+        if (request.getContents() != null && !request.getContents().isEmpty()) {
+            try {
+                product.setContents(objectMapper.writeValueAsString(request.getContents()));
+            } catch (JsonProcessingException e) {
+                log.error("Error converting contents to JSON", e);
+                throw new RuntimeException("Error processing contents data", e);
+            }
+        }
+
+        // Convert metadata map to JSON string
+        if (request.getMetadata() != null && !request.getMetadata().isEmpty()) {
+            try {
+                product.setMetadata(objectMapper.writeValueAsString(request.getMetadata()));
+            } catch (JsonProcessingException e) {
+                log.error("Error converting metadata to JSON", e);
+                throw new RuntimeException("Error processing metadata", e);
+            }
+        }
+
+        return product;
+    }
+
+    private ProductResponse mapToResponse(Product product) {
+        ProductResponse response = ProductResponse.builder()
+                .productId(product.getProductId())
+                .materialNumber(product.getMaterialNumber())
+                .description(product.getDescription())
+                .productType(product.getProductType())
+                .startDate(product.getStartDate())
+                .endDate(product.getEndDate())
+                .priority(product.getPriority())
+                .processed(product.isProcessed())
+                .createdAt(product.getCreatedAt())
+                .updatedAt(product.getUpdatedAt())
+                .build();
+
+        // Convert JSON string to contents list
+        if (product.getContents() != null && !product.getContents().isEmpty()) {
+            try {
+                List<ContentDto> contents = objectMapper.readValue(
+                        product.getContents(),
+                        new TypeReference<List<ContentDto>>() {}
+                );
+                response.setContents(contents);
+            } catch (JsonProcessingException e) {
+                log.error("Error parsing contents JSON", e);
+            }
+        }
+
+        // Convert JSON string to metadata map
+        if (product.getMetadata() != null && !product.getMetadata().isEmpty()) {
+            try {
+                Map<String, Object> metadata = objectMapper.readValue(
+                        product.getMetadata(),
+                        new TypeReference<Map<String, Object>>() {}
+                );
+                response.setMetadata(metadata);
+            } catch (JsonProcessingException e) {
+                log.error("Error parsing metadata JSON", e);
+            }
+        }
+
+        return response;
+    }
+}
