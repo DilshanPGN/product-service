@@ -3,14 +3,20 @@ spring:
     name: product-service
 
   datasource:
-    url: jdbc:mysql://localhost:3306/LocalDB?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-    username: root
-    password: root
+    url: jdbc:mysql://alm-dev-db.alm.private.wiley.host:3306/order_management
+    username:
+    password:
     driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      connection-timeout: 30000
+      maximum-pool-size: 10
+      minimum-idle: 5
+      idle-timeout: 600000
+      max-lifetime: 1800000
 
   jpa:
     hibernate:
-      ddl-auto: create
+      ddl-auto: none
     show-sql: true
     properties:
       hibernate:
@@ -26,6 +32,5 @@ server:
 
 logging:
   level:
-    com.innovation.productservice: DEBUG
+    com.innovation.productservice: INFO
     org.hibernate.SQL: DEBUG
-    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
