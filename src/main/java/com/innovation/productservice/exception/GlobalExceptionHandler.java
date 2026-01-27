@@ -130,12 +130,12 @@ public class GlobalExceptionHandler {
 
     /**
      * Handles InvalidPriorityException - 400 Bad Request
-     * Thrown when an invalid priority value is found in the database
+     * Thrown when an invalid priority value is found
      */
     @ExceptionHandler(InvalidPriorityException.class)
     public ResponseEntity<ErrorResponse> handleInvalidPriorityException(
             InvalidPriorityException ex) {
-        log.error("Invalid priority value in database: {}", ex.getMessage());
+        log.error("Invalid priority value : {}", ex.getMessage());
 
         ErrorResponse errorResponse = ErrorResponse.builder()
                 .timestamp(LocalDateTime.now())
