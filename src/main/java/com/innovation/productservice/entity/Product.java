@@ -54,7 +54,7 @@ public class Product {
     @Column(name = "metadata", columnDefinition = "LONGTEXT")
     private String metadata;
 
-    @Column(name = "priority")
+    @Column(name = "priority", length = 20)
     private String priority;
 
     @Column(name = "processed")

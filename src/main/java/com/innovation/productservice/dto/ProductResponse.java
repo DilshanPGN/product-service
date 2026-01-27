@@ -2,6 +2,7 @@ package com.innovation.productservice.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.innovation.productservice.enums.Priority;
 import com.innovation.productservice.enums.ProductType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -46,7 +47,7 @@ public class ProductResponse {
     private Map<String, Object> metadata;
 
     @JsonProperty("priority")
-    private String priority;
+    private Priority priority;
 
     @JsonProperty("processed")
     private boolean processed;

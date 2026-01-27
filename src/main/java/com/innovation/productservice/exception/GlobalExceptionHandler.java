@@ -129,19 +129,49 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Handles HttpMessageNotReadableException - 400 Bad Request
-     * Thrown when request body contains malformed JSON
+     * Handles InvalidPriorityException - 400 Bad Request
+     * Thrown when an invalid priority value is found in the database
      */
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ErrorResponse> handleHttpMessageNotReadableException(
-            HttpMessageNotReadableException ex) {
-        log.error("Malformed JSON request: {}", ex.getMessage());
+    @ExceptionHandler(InvalidPriorityException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidPriorityException(
+            InvalidPriorityException ex) {
+        log.error("Invalid priority value in database: {}", ex.getMessage());
 
         ErrorResponse errorResponse = ErrorResponse.builder()
                 .timestamp(LocalDateTime.now())
                 .status(HttpStatus.BAD_REQUEST.value())
-                .error("Invalid JSON Format")
-                .message("Failed to process JSON data. Please ensure your request contains valid JSON format.")
+                .error("Invalid Priority Value")
+                .message(ex.getMessage())
+                .build();
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
+    }
+
+    /**
+     * Handles HttpMessageNotReadableException - 400 Bad Request
+     * Thrown when request body contains malformed JSON or invalid enum values
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleHttpMessageNotReadableException(
+            HttpMessageNotReadableException ex) {
+        log.error("Malformed JSON request or invalid enum value: {}", ex.getMessage());
+
+        String message = "Failed to process JSON data. Please ensure your request contains valid JSON format.";
+
+        // Check if it's an enum conversion error
+        if (ex.getMessage() != null && ex.getMessage().contains("Priority")) {
+            message = "Invalid priority value. Allowed values are: LOW, MEDIUM, HIGH, CRITICAL";
+            log.error("Invalid Priority enum value provided in request");
+        } else if (ex.getMessage() != null && ex.getMessage().contains("ProductType")) {
+            message = "Invalid product type value. Allowed values are: PHYSICAL, DIGITAL, SUBSCRIPTION";
+            log.error("Invalid ProductType enum value provided in request");
+        }
+
+        ErrorResponse errorResponse = ErrorResponse.builder()
+                .timestamp(LocalDateTime.now())
+                .status(HttpStatus.BAD_REQUEST.value())
+                .error("Invalid Request Data")
+                .message(message)
                 .build();
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
