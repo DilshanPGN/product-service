@@ -7,7 +7,9 @@ import com.innovation.productservice.dto.ContentDto;
 import com.innovation.productservice.dto.ProductCreationRequest;
 import com.innovation.productservice.dto.ProductResponse;
 import com.innovation.productservice.entity.Product;
+import com.innovation.productservice.enums.Priority;
 import com.innovation.productservice.exception.DataProcessingException;
+import com.innovation.productservice.exception.InvalidPriorityException;
 import com.innovation.productservice.exception.ProductAlreadyExistsException;
 import com.innovation.productservice.exception.ProductNotFoundException;
 import com.innovation.productservice.repository.ProductRepository;
@@ -84,7 +86,7 @@ public class ProductServiceImpl implements ProductService {
                 .productType(request.getProductType())
                 .startDate(request.getStartDate())
                 .endDate(request.getEndDate())
-                .priority(request.getPriority())
+                .priority(request.getPriority() != null ? request.getPriority().name() : null)
                 .processed(request.isProcessed())
                 .build();
 
@@ -114,6 +116,24 @@ public class ProductServiceImpl implements ProductService {
     }
 
     private ProductResponse mapToResponse(Product product) {
+        // Validate and convert priority from String to enum
+        Priority priorityEnum = null;
+        if (product.getPriority() != null && !product.getPriority().trim().isEmpty()) {
+            try {
+                priorityEnum = Priority.valueOf(product.getPriority().toUpperCase());
+                log.debug("Successfully converted priority '{}' to enum for product: {}",
+                         product.getPriority(), product.getProductId());
+            } catch (IllegalArgumentException e) {
+                String errorMessage = String.format(
+                    "Invalid priority value '%s' found in database for product ID '%s'. Allowed values are: LOW, MEDIUM, HIGH, CRITICAL",
+                    product.getPriority(), product.getProductId()
+                );
+                log.error("Database contains invalid priority value. Product ID: {}, Priority: {}",
+                         product.getProductId(), product.getPriority());
+                throw new InvalidPriorityException(errorMessage, e);
+            }
+        }
+
         ProductResponse response = ProductResponse.builder()
                 .productId(product.getProductId())
                 .materialNumber(product.getMaterialNumber())
@@ -121,7 +141,7 @@ public class ProductServiceImpl implements ProductService {
                 .productType(product.getProductType())
                 .startDate(product.getStartDate())
                 .endDate(product.getEndDate())
-                .priority(product.getPriority())
+                .priority(priorityEnum)
                 .processed(product.isProcessed())
                 .createdAt(product.getCreatedAt())
                 .updatedAt(product.getUpdatedAt())

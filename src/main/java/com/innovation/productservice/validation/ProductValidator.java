@@ -20,7 +20,6 @@ public class ProductValidator {
     private static final int MAX_CONTENTS_SIZE = 100;
     private static final int MAX_METADATA_SIZE = 50;
     private static final String PRODUCT_ID_PATTERN = "^[A-Z0-9-]+$";
-    private static final String PRIORITY_PATTERN = "^(LOW|MEDIUM|HIGH|CRITICAL)$";
 
     public void validateProductCreationRequest(ProductCreationRequest request) {
         log.debug("Validating product creation request for productId: {}", request.getProductId());
@@ -32,7 +31,6 @@ public class ProductValidator {
         validateDescription(request.getDescription(), errors);
         validateProductType(request.getProductType(), errors);
         validateDates(request, errors);
-        validatePriority(request.getPriority(), errors);
         validateContents(request.getContents(), errors);
         validateMetadata(request.getMetadata(), errors);
 
@@ -90,12 +88,6 @@ public class ProductValidator {
         if (request.getStartDate() != null && request.getEndDate() != null
                 && request.getEndDate().isBefore(request.getStartDate())) {
             errors.add("End date cannot be before start date");
-        }
-    }
-
-    private void validatePriority(String priority, List<String> errors) {
-        if (priority != null && !priority.matches(PRIORITY_PATTERN)) {
-            errors.add("Priority must be one of: LOW, MEDIUM, HIGH, CRITICAL");
         }
     }
 
