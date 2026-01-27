@@ -121,16 +121,10 @@ public class ProductServiceImpl implements ProductService {
         if (product.getPriority() != null && !product.getPriority().trim().isEmpty()) {
             try {
                 priorityEnum = Priority.valueOf(product.getPriority().toUpperCase());
-                log.debug("Successfully converted priority '{}' to enum for product: {}",
-                         product.getPriority(), product.getProductId());
             } catch (IllegalArgumentException e) {
-                String errorMessage = String.format(
-                    "Invalid priority value '%s' found in database for product ID '%s'. Allowed values are: LOW, MEDIUM, HIGH, CRITICAL",
-                    product.getPriority(), product.getProductId()
-                );
-                log.error("Database contains invalid priority value. Product ID: {}, Priority: {}",
-                         product.getProductId(), product.getPriority());
-                throw new InvalidPriorityException(errorMessage, e);
+                log.error("Exception occurred. Product ID: {}, Priority value: {}, Exception: {}",
+                         product.getProductId(), product.getPriority(), e.getMessage(), e);
+                throw e;
             }
         }
 
